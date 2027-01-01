@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+  <NFe>
+    <infNFe Id="NFe22270155443322000188550010000088921000088921" versao="4.00">
+      <ide><cUF>22</cUF><nNF>8892</nNF><dhEmi>2027-01-01T11:40:00-03:00</dhEmi></ide>
+      <emit><CNPJ>55443322000188</CNPJ><xNome>PIAUI PNEUS E BATERIAS ATACADO S/A</xNome><enderEmit><UF>PI</UF></enderEmit></emit>
+      <dest><CNPJ>98765432000110</CNPJ><xNome>OFICINA E MOTOPECAS URUCUI LTDA</xNome><enderDest><xMun>URUCUI</xMun><UF>PI</UF></enderDest></dest>
+      <det nItem="1"><prod><cProd>PN-909018-TRAS</cProd><xProd>PNEU TRASEIRO LEVORIN MATRIX 90/90-18</xProd><NCM>40114000</NCM><CFOP>5405</CFOP><qCom>4</qCom><vUnCom>162.00</vUnCom><vProd>648.00</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+      <det nItem="2"><prod><cProd>BAT-5AH-MOURA</cProd><xProd>BATERIA MOTO MOURA MA5-D 5AH 12V SELADA</xProd><NCM>85071090</NCM><CFOP>5405</CFOP><qCom>3</qCom><vUnCom>118.00</vUnCom><vProd>354.00</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+      <total><ICMSTot><vProd>1002.00</vProd><vICMS>0.00</vICMS><vST>110.22</vST><vIPI>0.00</vIPI><vFrete>0.00</vFrete><vNF>1002.00</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>

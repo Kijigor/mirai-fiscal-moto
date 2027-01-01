@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+  <NFe>
+    <infNFe Id="NFe35270144556677000155550010000918221000091822" versao="4.00">
+      <ide><cUF>35</cUF><nNF>91822</nNF><dhEmi>2027-01-01T14:20:00-03:00</dhEmi></ide>
+      <emit><CNPJ>44556677000155</CNPJ><xNome>PAULISTA AUTO E MOTOPECAS ATACADO S/A</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+      <dest><CNPJ>98765432000110</CNPJ><xNome>OFICINA E MOTOPECAS URUCUI LTDA</xNome><enderDest><xMun>URUCUI</xMun><UF>PI</UF></enderDest></dest>
+      <det nItem="1"><prod><cProd>AMORT-BROS160</cProd><xProd>AMORTECEDOR TRASEIRO COFAP NXR 160 BROS</xProd><NCM>87141000</NCM><CFOP>6102</CFOP><qCom>4</qCom><vUnCom>245.00</vUnCom><vProd>980.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+      <det nItem="2"><prod><cProd>CILINDRO-160</cProd><xProd>KIT CILINDRO PISTAO ANEIS METAL LEVE CG 160</xProd><NCM>84099112</NCM><CFOP>6102</CFOP><qCom>3</qCom><vUnCom>310.00</vUnCom><vProd>930.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+      <det nItem="3"><prod><cProd>PNEU-909018</cProd><xProd>PNEU TRASEIRO PIRELLI SUPER CITY 90/90-18</xProd><NCM>40114000</NCM><CFOP>6404</CFOP><qCom>6</qCom><vUnCom>185.00</vUnCom><vProd>1110.00</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+      <total><ICMSTot><vProd>3020.00</vProd><vICMS>133.70</vICMS><vST>168.40</vST><vIPI>95.50</vIPI><vFrete>180.00</vFrete><vNF>3463.90</vNF></ICMSTot><IBSCBSTot><vCBS>314.08</vCBS><vIBS>3.02</vIBS></IBSCBSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>

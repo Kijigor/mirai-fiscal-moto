@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIRAI Fiscal Moto — Enterprise Edition (Uruçuí - PI • 2027)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+    .tab-active { border-bottom: 3px solid #2563eb; color: #1d4ed8; font-weight: 700; background-color: #eff6ff; }
+    .tooltip-trigger:hover .tooltip-box { display: block; }
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP EXECUTIVE HEADER -->
+  <header class="bg-slate-950 text-white shadow-lg border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow-md">
+          M
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl font-extrabold tracking-tight">MIRAI Fiscal Moto</h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-600/30 text-blue-300 border border-blue-500/40 px-2 py-0.5 rounded-full">
+              Uruçuí - PI • Regras 2027
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">MIRAI Technologies • Inteligência Fiscal para Motopeças, Manutenção & Oficinas</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="hidden md:flex items-center gap-1.5 text-[11px] bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>ICMS-PI: <b>22,5%</b></span>
+          <span class="text-slate-600">|</span>
+          <span>ISS Uruçuí: <b>5% (14.01)</b></span>
+          <span class="text-slate-600">|</span>
+          <span>CBS/IBS 2027</span>
+        </div>
+        <input id="apiKeyInput" type="password" placeholder="Gemini API Key (opcional p/ PDF/IA)"
+          class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 w-56 focus:outline-none focus:border-blue-500" />
+        <button onclick="saveApiKey()" class="bg-blue-600 hover:bg-blue-500 text-xs font-semibold px-3 py-2 rounded-lg transition shadow">
+          Salvar Chave
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto text-xs md:text-sm">
+      <button onclick="switchTab('compras')" id="tab-compras" class="px-4 py-3.5 tab-active whitespace-nowrap transition">
+        1. Entrada & Compras (XML/PDF)
+      </button>
+      <button onclick="switchTab('os')" id="tab-os" class="px-4 py-3.5 text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        2. Triagem de OS (Peças vs Serviço)
+      </button>
+      <button onclick="switchTab('contador')" id="tab-contador" class="px-4 py-3.5 text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        3. Fechamento Contador (.ZIP)
+      </button>
+      <button onclick="switchTab('legendas')" id="tab-legendas" class="px-4 py-3.5 text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        4. Legendas de Impostos (Uruçuí-PI)
+      </button>
+      <button onclick="switchTab('comercial')" id="tab-comercial" class="px-4 py-3.5 text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+        5. Apresentação & Proposta
+      </button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+
+    <!-- ========================================================= -->
+    <!-- ABA 1: ENTRADA & COMPRAS (XML + GEMINI + PRECIFICACAO PI) -->
+    <!-- ========================================================= -->
+    <section id="panel-compras" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 no-print">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Auditoria de Compras, Impostos (PI) & Precificação Automática</h2>
+            <p class="text-sm text-slate-500">Arraste o XML da distribuidora para auditar ICMS-PI (22,5%), ST, DIFAL interestadual, IPI, CBS/IBS e gerar o preço de venda na hora.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="loadSampleStatePI()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2.5 rounded-lg transition shadow-sm">
+              Demo 1: Compra Estadual (PI)
+            </button>
+            <button onclick="loadSampleInterstateSP()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2.5 rounded-lg transition shadow-sm">
+              Demo 2: Compra SP → Uruçuí (DIFAL)
+            </button>
+          </div>
+        </div>
+
+        <!-- Config Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <label class="text-xs font-semibold text-slate-700 flex flex-col gap-1">
+            Margem / Markup de Revenda (%):
+            <input id="margemInput" type="number" value="55" min="0" max="500" onchange="recalcPrices()"
+              class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-900" />
+          </label>
+          <label class="text-xs font-semibold text-slate-700 flex flex-col gap-1">
+            Incluir Frete + IPI + ST no Custo Real?
+            <select id="rateioInput" onchange="recalcPrices()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold text-slate-900">
+              <option value="sim" selected>Sim — Ratear encargos no custo da peça</option>
+              <option value="nao">Não — Usar apenas valor unitário bruto</option>
+            </select>
+          </label>
+          <label class="text-xs font-semibold text-slate-700 flex flex-col gap-1">
+            Estado de Destino (Alíquota Interna):
+            <input type="text" value="Piauí (PI) — 22,5% (Lei 8.558/2024)" disabled
+              class="bg-slate-200/70 border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-700" />
+          </label>
+        </div>
+
+        <!-- Upload Area -->
+        <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-7 text-center cursor-pointer transition bg-slate-50/70">
+          <input id="nfeFileInput" type="file" accept=".xml,.pdf,image/*" class="hidden" onchange="handleNfeUpload(event)" />
+          <p class="text-sm font-bold text-slate-700">Clique ou arraste um arquivo XML de NF-e (v4.00), PDF ou Foto da Nota</p>
+          <p class="text-xs text-slate-500 mt-1">XML é lido localmente em milissegundos (100% gratuito) • PDF/Foto utiliza Gemini 2.5 Flash com sua chave API</p>
+        </label>
+        <div id="nfeLoading" class="hidden mt-3 text-sm text-blue-600 font-semibold animate-pulse">Processando nota fiscal com inteligência artificial...</div>
+      </div>
+
+      <!-- RESULTS DASHBOARD -->
+      <div id="nfeResult" class="hidden space-y-5">
+        <!-- Emitente Banner -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="badgeOperacao" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">OPERAÇÃO</span>
+              <span id="kpiData" class="text-xs text-slate-500 font-medium">-</span>
+            </div>
+            <h3 id="kpiEmitente" class="text-lg font-extrabold text-slate-900 mt-1">-</h3>
+            <p id="kpiChave" class="text-xs font-mono text-slate-400 mt-0.5">-</p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button onclick="exportCSV()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Exportar CSV (Bling/Excel)</button>
+            <button onclick="exportJSON()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-lg">JSON</button>
+            <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Imprimir / PDF</button>
+          </div>
+        </div>
+
+        <!-- KPIs COM LEGENDAS DE IMPOSTOS -->
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">Valor Produtos</p>
+            <p id="kpiProdutos" class="text-lg font-extrabold text-slate-900 mt-1">R$ 0,00</p>
+            <p class="text-[10px] text-slate-400 mt-1">Custo bruto das peças</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">ICMS Próprio</p>
+            <p id="kpiIcms" class="text-lg font-extrabold text-blue-700 mt-1">R$ 0,00</p>
+            <p class="text-[10px] text-slate-400 mt-1">Imposto estadual (PI 22,5%)</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">ICMS-ST</p>
+            <p id="kpiSt" class="text-lg font-extrabold text-amber-600 mt-1">R$ 0,00</p>
+            <p class="text-[10px] text-slate-400 mt-1">Já pago na fonte (autopeças)</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">IPI + Frete</p>
+            <p id="kpiIpiFrete" class="text-lg font-extrabold text-purple-700 mt-1">R$ 0,00</p>
+            <p class="text-[10px] text-slate-400 mt-1">Encargos de fábrica/envio</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500">CBS/IBS ou PIS/COF</p>
+            <p id="kpiFederais" class="text-lg font-extrabold text-teal-700 mt-1">R$ 0,00</p>
+            <p class="text-[10px] text-slate-400 mt-1">Tributos federais / 2027</p>
+          </div>
+          <div class="bg-blue-600 text-white p-4 rounded-xl shadow-sm">
+            <p class="text-[11px] font-semibold text-blue-100">Total da Nota (NF-e)</p>
+            <p id="kpiTotal" class="text-lg font-black mt-1">R$ 0,00</p>
+            <p id="kpiDifalEst" class="text-[10px] text-blue-100 mt-1">DIFAL estimado: R$ 0,00</p>
+          </div>
+        </div>
+
+        <!-- ALERTAS FISCAIS PIAUÍ -->
+        <div id="nfeAlertsBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-amber-900">Auditoria Fiscal Automática (Regras Piauí / Uruçuí-PI)</h3>
+            <button onclick="switchTab('legendas')" class="text-xs font-bold text-amber-800 underline no-print">Ver significado dos impostos →</button>
+          </div>
+          <ul id="nfeAlertsList" class="list-disc list-inside text-xs text-amber-900 space-y-1.5"></ul>
+        </div>
+
+        <!-- TABELA DE ITENS -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <h3 class="font-extrabold text-slate-800 text-sm">Detalhamento de Peças, Impostos & Precificação</h3>
+            <span class="text-[11px] text-slate-500">Passe o mouse ou clique na Aba 4 para ver a legenda completa de NCM, CFOP e CST</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                <tr>
+                  <th class="p-3">Cód.</th>
+                  <th class="p-3">Descrição da Peça</th>
+                  <th class="p-3">NCM</th>
+                  <th class="p-3">CFOP</th>
+                  <th class="p-3">CST/CSOSN</th>
+                  <th class="p-3 text-right">Qtd</th>
+                  <th class="p-3 text-right">Unit. Nota</th>
+                  <th class="p-3 text-right text-indigo-700">Custo Real</th>
+                  <th class="p-3 text-right text-emerald-700">Venda Sugerida</th>
+                </tr>
+              </thead>
+              <tbody id="nfeTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 2: TRIAGEM DE OS (PEÇAS SEFAZ-PI vs SERVIÇO URUÇUÍ)   -->
+    <!-- ========================================================= -->
+    <section id="panel-os" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Triagem Inteligente de Ordem de Serviço (Oficina Uruçuí - PI)</h2>
+            <p class="text-sm text-slate-500">Separa automaticamente o que vai na <b>NF-e/NFC-e (SEFAZ-PI)</b> do que vai na <b>NFS-e (Prefeitura de Uruçuí — Item 14.01.01)</b> e calcula a economia tributária no Simples Nacional.</p>
+          </div>
+          <button onclick="loadSampleOS()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-sm">
+            Carregar OS Exemplo (Bros 160)
+          </button>
+        </div>
+
+        <textarea id="osInput" rows="7" placeholder="Cole aqui a Ordem de Serviço da oficina ou orçamento do WhatsApp..."
+          class="w-full border border-slate-300 rounded-xl p-3.5 text-sm focus:outline-none focus:border-blue-500 bg-slate-50"></textarea>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-500">
+            <b>CNAE Referência:</b> 4543-9/00 (Manutenção de Motocicletas) • <b>IBGE Uruçuí:</b> 2211209 • <b>LC 116:</b> 14.01.01
+          </div>
+          <button onclick="analyzeOS()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-6 py-2.5 rounded-lg shadow">
+            Separar Peças e Mão de Obra
+          </button>
+        </div>
+      </div>
+
+      <div id="osResult" class="hidden space-y-5">
+        <!-- SIMULADOR DE ECONOMIA NO SIMPLES NACIONAL -->
+        <div class="bg-gradient-to-r from-emerald-900 to-teal-900 text-white rounded-2xl p-5 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/30 px-2.5 py-0.5 rounded-full text-emerald-200">
+                Argumento de Economia Real — Simples Nacional (Faixa 1)
+              </span>
+              <h3 class="text-base font-extrabold mt-1.5">Por que separar a Nota de Peça da Nota de Serviço?</h3>
+              <p class="text-xs text-emerald-100 mt-1">Se emitir tudo junto na nota de serviço (Anexo III: 6%), paga imposto maior sobre as peças. Separando peças (Anexo I: 4%, ou ~2,64% com ICMS-ST) + serviço (6%), a oficina economiza legalmente em cada OS.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-white/10 rounded-xl p-3">
+                <p class="text-[10px] text-emerald-200">Tudo na NFS-e (6%)</p>
+                <p id="simTudoServico" class="text-base font-black text-red-300 mt-0.5">R$ 0,00</p>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3">
+                <p class="text-[10px] text-emerald-200">Separado (Correto)</p>
+                <p id="simSeparado" class="text-base font-black text-emerald-300 mt-0.5">R$ 0,00</p>
+              </div>
+              <div class="bg-emerald-500 rounded-xl p-3 text-slate-950">
+                <p class="text-[10px] font-bold">Economia nesta OS</p>
+                <p id="simEconomia" class="text-base font-black mt-0.5">R$ 0,00</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-blue-200 p-5">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+              <div>
+                <h3 class="font-extrabold text-blue-700 text-sm">Bloco A: Mercadorias / Peças</h3>
+                <p class="text-[11px] text-slate-500">Emitir via NF-e ou NFC-e (SEFAZ-PI) • Simples Anexo I</p>
+              </div>
+              <span id="osTotalPecas" class="text-base font-black text-blue-700">R$ 0,00</span>
+            </div>
+            <ul id="osPecasList" class="divide-y divide-slate-100 text-xs"></ul>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-emerald-200 p-5">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+              <div>
+                <h3 class="font-extrabold text-emerald-700 text-sm">Bloco B: Mão de Obra / Oficina</h3>
+                <p class="text-[11px] text-slate-500">Emitir via NFS-e Uruçuí-PI (Item 14.01.01) • Simples Anexo III</p>
+              </div>
+              <span id="osTotalServicos" class="text-base font-black text-emerald-700">R$ 0,00</span>
+            </div>
+            <ul id="osServicosList" class="divide-y divide-slate-100 text-xs"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 3: FECHAMENTO CONTADOR (.ZIP)                         -->
+    <!-- ========================================================= -->
+    <section id="panel-contador" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-lg font-extrabold text-slate-900">Fechamento Mensal Automático para o Contador (.ZIP)</h2>
+        <p class="text-sm text-slate-500 mb-5">Arraste todos os XMLs e PDFs do mês de uma vez. O MIRAI organiza por pasta, renomeia no padrão contábil e gera a planilha consolidada com alertas de DIFAL/ST do Piauí.</p>
+
+        <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-8 text-center cursor-pointer bg-slate-50">
+          <input id="batchFileInput" type="file" multiple accept=".xml,.pdf" class="hidden" onchange="handleBatchUpload(event)" />
+          <p class="text-sm font-bold text-slate-700">Clique ou arraste vários arquivos XML e PDF do mês</p>
+          <p class="text-xs text-slate-500 mt-1">Saída automática: <code>AAAA-MM-DD_UF_NFE_NUMERO_FORNECEDOR_VALOR.xml</code> + <code>RESUMO_CONTADOR.csv</code> + <code>AUDITORIA_PI.txt</code></p>
+        </label>
+
+        <div id="batchListBox" class="hidden mt-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p id="batchCount" class="text-sm font-extrabold text-slate-800">0 arquivos carregados</p>
+            <button onclick="generateAccountantZip()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow">
+              Gerar e Baixar Pacote do Contador (.ZIP)
+            </button>
+          </div>
+          <ul id="batchList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl bg-slate-50 p-2"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 4: LEGENDAS COMPLETAS DE IMPOSTOS (URUÇUÍ - PI • 2027)-->
+    <!-- ========================================================= -->
+    <section id="panel-legendas" class="hidden space-y-6">
+      <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-md">
+        <span class="text-[11px] font-bold uppercase tracking-wider bg-blue-600 px-3 py-1 rounded-full">Guia Didático Oficial • Vigência 2027</span>
+        <h2 class="text-xl font-extrabold mt-3">Legendas de Todos os Impostos e Códigos — Uruçuí (PI)</h2>
+        <p class="text-sm text-slate-300 mt-1">Explicação simples, sem "contabilês", preparada para o empresário, para quem lança as notas no dia a dia e para alinhamento com o contador.</p>
+      </div>
+
+      <!-- Impostos Estaduais e Municipais -->
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">ICMS (Piauí — 22,5%)</span>
+            <span class="text-[11px] font-semibold text-slate-400">Imposto Estadual (SEFAZ-PI)</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-3">Imposto sobre Circulação de Mercadorias e Serviços</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Incide sobre a venda física de peças, óleos, pneus e acessórios. No Piauí, a alíquota interna padrão é <b>22,5%</b> (vigente desde abril/2025 pela Lei Estadual nº 8.558/2024). Quando você compra de outro estado, a nota vem com alíquota interestadual menor (<b>7%</b> do Sul/Sudeste exceto ES; <b>12%</b> do Norte/Nordeste/CO/ES; ou <b>4%</b> se importado).</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">ICMS-ST (Substituição Tributária)</span>
+            <span class="text-[11px] font-semibold text-slate-400">Muito comum em Motopeças</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-3">Imposto Cobrado Antecipadamente na Fábrica/Distribuidora</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Quase todo item de motopeças (pneus, lubrificantes, kits relação, baterias, peças em geral) tem ICMS-ST. Significa que a distribuidora já recolheu o ICMS de toda a cadeia antes de chegar em Uruçuí. <b>Por que isso importa?</b> Na hora de vender a peça, você <b>não deve pagar o ICMS de novo</b> no Simples Nacional (usar CFOP 5405 / CSOSN 500), gerando economia real no DAS mensal.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-red-100 text-red-800">DIFAL / Antecipação Parcial (PI)</span>
+            <span class="text-[11px] font-semibold text-slate-400">Compras de Fora do Estado</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-3">Diferencial de Alíquota Interestadual</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Quando a oficina em Uruçuí-PI compra peça de São Paulo (ICMS 7%) sem ST recolhida para o PI, a SEFAZ-PI cobra a diferença entre a alíquota interna do Piauí (<b>22,5%</b>) e a de origem (<b>7%</b>) — ou seja, até <b>15,5%</b> de diferença na entrada! Se não embutir isso no preço de venda da peça, o lucro da loja some.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">ISS / ISSQN (Uruçuí - PI • 5%)</span>
+            <span class="text-[11px] font-semibold text-slate-400">Prefeitura de Uruçuí (IBGE 2211209)</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-3">Imposto Sobre Serviços de Qualquer Natureza</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Incide exclusivamente sobre a <b>mão de obra da oficina</b> (revisão, troca de óleo, conserto de motor, elétrica). O código oficial na NFS-e Nacional é <b>14.01.01</b> (LC 116/2003). Em Uruçuí-PI, a alíquota padrão municipal para serviços gerais/oficina é <b>5%</b> (empresas do Simples Nacional pagam dentro da guia única DAS, no Anexo III).</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800">CBS (10,4%) & IBS (0,1%) — Novo 2027</span>
+            <span class="text-[11px] font-semibold text-slate-400">Reforma Tributária (LC 214/2025)</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-3">Novos Tributos que Começam a Valer em Janeiro de 2027</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed"><b>CBS (Federal — 10,4% em 2027):</b> Substitui os antigos <b>PIS e COFINS</b>, que deixam de existir para o regime regular. <b>IBS (Estadual/Municipal — 0,1% em 2027 e 2028):</b> Alíquota de transição enquanto ICMS e ISS continuam valendo até 2028 (redução gradual de 2029 a 2032). Empresas do Simples Nacional seguem pagando no DAS, mas já verão esses campos nas notas das grandes distribuidoras.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800">IPI & PIS/COFINS</span>
+            <span class="text-[11px] font-semibold text-slate-400">Impostos Federais</span>
+          </div>
+          <h3 class="font-bold text-slate-900 mt-3">Imposto sobre Produtos Industrializados e Contribuições</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Em 2027, o <b>IPI foi zerado</b> para a maioria dos produtos, <b>MAS atenção no setor de motos:</b> produtos com fabricação incentivada na <b>Zona Franca de Manaus</b> (onde fica o polo brasileiro de motocicletas e peças) mantêm regras de IPI quando fabricados fora dela. Quando vier destacado na nota de compra, soma direto no custo real da peça. <b>PIS/COFINS</b> aparecem em notas anteriores a 2027 ou resíduos de estoque.</p>
+        </div>
+      </div>
+
+      <!-- Tabela de Siglas Técnicas -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200">
+          <h3 class="font-extrabold text-slate-900 text-sm">Dicionário Rápido de Siglas da Nota Fiscal (Sem Mistério)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+              <tr>
+                <th class="p-3 w-32">Sigla / Código</th>
+                <th class="p-3 w-56">O que significa</th>
+                <th class="p-3">Na prática da Loja de Motopeças em Uruçuí-PI</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr><td class="p-3 font-bold font-mono text-blue-700">XML vs DANFE</td><td class="p-3 font-semibold">Arquivo Oficial vs. PDF Visual</td><td class="p-3">O <b>XML</b> é o arquivo jurídico que tem validade na Receita e que o sistema lê em 1 segundo. A <b>DANFE</b> (PDF/papel) é apenas um resumo visual para acompanhar a mercadoria.</td></tr>
+              <tr><td class="p-3 font-bold font-mono text-blue-700">NCM</td><td class="p-3 font-semibold">Nomenclatura Comum do Mercosul</td><td class="p-3">Código de 8 dígitos que identifica a peça (ex: <code>87141000</code> = peças de motocicletas; <code>27101932</code> = óleo lubrificante; <code>40114000</code> = pneu de moto). NCM errado ou <code>00000000</code> trava a emissão e gera multa.</td></tr>
+              <tr><td class="p-3 font-bold font-mono text-blue-700">CFOP 5102 / 5405</td><td class="p-3 font-semibold">Operação Dentro do Piauí</td><td class="p-3">Começa com <b>5</b> = dentro do estado (PI). <code>5102</code> = peça tributada normal; <code>5405</code> = peça com ICMS-ST já pago (você não paga ICMS novamente na venda).</td></tr>
+              <tr><td class="p-3 font-bold font-mono text-blue-700">CFOP 6102 / 6404</td><td class="p-3 font-semibold">Compra de Outro Estado</td><td class="p-3">Começa com <b>6</b> = veio de fora do Piauí (ex: SP, CE, PE). <code>6102</code> acende alerta de <b>DIFAL/Antecipação</b> no PI; <code>6404</code> indica venda interestadual com ST.</td></tr>
+              <tr><td class="p-3 font-bold font-mono text-blue-700">CST / CSOSN</td><td class="p-3 font-semibold">Situação Tributária</td><td class="p-3">Indica como o ICMS foi tratado. No Simples Nacional usa-se CSOSN (ex: <code>102</code> tributado normal; <code>500</code> ICMS já cobrado anteriormente por ST).</td></tr>
+              <tr><td class="p-3 font-bold font-mono text-blue-700">Anexo I vs III</td><td class="p-3 font-semibold">Faixas do Simples Nacional</td><td class="p-3"><b>Anexo I (Comércio/Peças):</b> começa em 4% (cai para ~2,64% com ST). <b>Anexo III (Serviços/Oficina):</b> começa em 6%. Por isso separar peça de mão de obra reduz o imposto todo mês.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 5: APRESENTAÇÃO & DIAGNÓSTICO COMERCIAL               -->
+    <!-- ========================================================= -->
+    <section id="panel-comercial" class="hidden space-y-6">
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Roteiro de Apresentação -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-3">
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full">Roteiro de Reunião (5 Minutos)</span>
+          <h2 class="text-lg font-extrabold text-slate-900">Como Apresentar o MIRAI Fiscal Moto</h2>
+          <ol class="list-decimal list-inside text-xs text-slate-700 space-y-2.5 leading-relaxed">
+            <li><b>Abertura (Dor Real):</b> Mostre a <b>Aba 1</b> clicando em <i>"Demo 2: Compra SP → Uruçuí"</i>. Em 1 segundo o sistema lê todas as peças, acusa o <b>DIFAL do Piauí (22,5% vs 7%)</b> e já calcula o preço de venda com margem.</li>
+            <li><b>Economia Imediata:</b> Vá para a <b>Aba 2</b>, clique em <i>"Carregar OS Exemplo"</i> e mostre o banner verde: separar peças de mão de obra gera economia direta no imposto da oficina.</li>
+            <li><b>Alívio no Fim do Mês:</b> Mostre a <b>Aba 3</b> — basta jogar todos os XMLs do mês e clicar em 1 botão para gerar o `.ZIP` pronto para o contador.</li>
+            <li><b>Transparência Total:</b> Abra a <b>Aba 4</b> mostrando que o sistema já traduz todos os impostos de Uruçuí-PI (incluindo Reforma Tributária 2027) para linguagem simples.</li>
+            <li><b>Fechamento sem Risco:</b> Proponha um <b>Piloto de 7 dias</b> usando notas reais da semana dele.</li>
+          </ol>
+        </div>
+
+        <!-- Gerador de Proposta -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">Gerador de Proposta WhatsApp</h2>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Empresário / Loja</label>
+              <input id="cliNome" type="text" placeholder="Ex: João — Moto Peças Uruçuí" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Cenário Identificado</label>
+              <select id="cliCenario" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <option value="1">Cenário 1 (Melhor): Conferência de compras + fechamento .ZIP p/ contador</option>
+                <option value="2">Cenário 2 (Estoque): Entrada de peças + cálculo de DIFAL PI + margem automática</option>
+                <option value="3">Cenário 3 (Oficina): Separação de OS (NF-e Peças vs NFS-e Uruçuí 14.01)</option>
+                <option value="4">Cenário 4 (Completo): Operação guiada + automação total + emissão integrada</option>
+              </select>
+            </div>
+            <button onclick="generateProposal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold py-2.5 rounded-lg shadow">
+              Gerar Mensagem Pronta
+            </button>
+            <textarea id="proposalOutput" rows="6" class="hidden w-full border border-slate-300 rounded-xl p-3 text-xs bg-slate-50"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print">
+    MIRAI Fiscal Moto • Desenvolvido por <b>MIRAI Technologies</b> (Uruçuí - PI) • Regras Fiscais Piauí & Reforma Tributária 2027
+  </footer>
+
+  <script>
+    let currentNfe = null;
+    let batchFiles = [];
+
+    const savedKey = localStorage.getItem('mirai_gemini_key');
+    if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+
+    function saveApiKey() {
+      localStorage.setItem('mirai_gemini_key', document.getElementById('apiKeyInput').value.trim());
+      alert('Chave Gemini salva localmente! Agora PDFs/Fotos e triagem avançada de OS usarão Gemini 2.5 Flash.');
+    }
+
+    function switchTab(tab) {
+      ['compras', 'os', 'contador', 'legendas', 'comercial'].forEach(t => {
+        document.getElementById('panel-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-slate-600');
+      });
+      document.getElementById('panel-' + tab).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tab);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('text-slate-600');
+    }
+
+    function fmtBRL(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // --- XML PARSER COMPLETO (NF-e 4.00 + PI + REFORMA 2027) ---
+    function parseNfeXml(xmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, 'text/xml');
+      const getText = (parent, tag) => {
+        const el = parent ? parent.getElementsByTagName(tag)[0] : null;
+        return el ? el.textContent.trim() : '';
+      };
+
+      const emitNode = doc.getElementsByTagName('emit')[0];
+      const emitente = getText(emitNode, 'xNome') || getText(doc, 'xNome') || 'Fornecedor Não Identificado';
+      const ufEmit = getText(emitNode, 'UF') || 'PI';
+      const numero = getText(doc, 'nNF') || 'S/N';
+      const data = (getText(doc, 'dhEmi') || '').slice(0, 10) || '2027-01-01';
+      const infNFe = doc.getElementsByTagName('infNFe')[0];
+      const chave = infNFe ? (infNFe.getAttribute('Id') || '').replace('NFe', '') : 'SEM-CHAVE';
+
+      const tot = doc.getElementsByTagName('ICMSTot')[0] || doc;
+      const vProd = parseFloat(getText(tot, 'vProd') || 0);
+      const vICMS = parseFloat(getText(tot, 'vICMS') || 0);
+      const vST = parseFloat(getText(tot, 'vST') || 0);
+      const vIPI = parseFloat(getText(tot, 'vIPI') || 0);
+      const vFrete = parseFloat(getText(tot, 'vFrete') || 0);
+      const vPIS = parseFloat(getText(tot, 'vPIS') || 0);
+      const vCOFINS = parseFloat(getText(tot, 'vCOFINS') || 0);
+      const vCBS = parseFloat(getText(doc, 'vCBS') || 0);
+      const vIBS = parseFloat(getText(doc, 'vIBS') || 0);
+      const vNF = parseFloat(getText(tot, 'vNF') || vProd);
+
+      const dets = Array.from(doc.getElementsByTagName('det'));
+      const itens = [];
+      const alertas = [];
+      let difalEstimado = 0;
+
+      const isInterestadual = ufEmit && ufEmit.toUpperCase() !== 'PI';
+      if (isInterestadual) {
+        const aliqOrigem = ['SP','RJ','MG','PR','SC','RS'].includes(ufEmit.toUpperCase()) ? 0.07 : 0.12;
+        alertas.push(`OPERAÇÃO INTERESTADUAL (${ufEmit} → PI): Alíquota interna do Piauí é 22,5% vs ${Math.round(aliqOrigem*100)}% de origem. Conferir cobrança de DIFAL / Antecipação Parcial na entrada pela SEFAZ-PI.`);
+      }
+
+      dets.forEach((det, idx) => {
+        const prod = det.getElementsByTagName('prod')[0];
+        if (!prod) return;
+        const cProd = getText(prod, 'cProd');
+        const xProd = getText(prod, 'xProd');
+        const ncm = getText(prod, 'NCM');
+        const cfop = getText(prod, 'CFOP');
+        const qCom = parseFloat(getText(prod, 'qCom') || 1);
+        const vUnCom = parseFloat(getText(prod, 'vUnCom') || 0);
+        const vProdItem = parseFloat(getText(prod, 'vProd') || (qCom * vUnCom));
+        const cst = getText(det, 'CST') || getText(det, 'CSOSN') || '-';
+
+        if (!ncm || ncm === '00000000' || ncm.length < 8) {
+          alertas.push(`Item #${idx + 1} (${xProd}): NCM inválido ou zerado (${ncm || 'vazio'}). Obrigatório corrigir antes de revender para não ser rejeitado na SEFAZ-PI.`);
+        }
+        if (cfop === '5405' || cfop === '6404' || cst === '60' || cst === '500') {
+          alertas.push(`Item #${idx + 1} (${xProd}): Possui ICMS-ST (CFOP ${cfop} / CST ${cst}). Na revenda ao cliente, marcar como ST (CSOSN 500) para NÃO pagar ICMS em duplicidade no Simples.`);
+        }
+        if (cfop.startsWith('6') && cfop !== '6404' && cfop !== '6403' && cst !== '60') {
+          const aliqOrigem = ['SP','RJ','MG','PR','SC','RS'].includes(ufEmit.toUpperCase()) ? 0.07 : 0.12;
+          const difalItem = vProdItem * (0.225 - aliqOrigem);
+          difalEstimado += difalItem;
+          alertas.push(`Item #${idx + 1} (${xProd}): Veio de ${ufEmit} com CFOP ${cfop} sem ST retida. DIFAL/Antecipação estimada para o Piauí: ~${fmtBRL(difalItem)} (diferença para 22,5%).`);
+        }
+
+        itens.push({ cProd, xProd, ncm, cfop, cst, qCom, vUnCom, vProdItem });
+      });
+
+      if (vCBS > 0 || vIBS > 0) {
+        alertas.push(`REFORMA TRIBUTÁRIA 2027 DETECTADA: Nota já traz destaque de CBS (${fmtBRL(vCBS)}) e IBS (${fmtBRL(vIBS)}) conforme LC 214/2025.`);
+      }
+
+      return {
+        emitente, ufEmit, numero, data, chave,
+        vProd, vICMS, vST, vIPI, vFrete,
+        vFederais: (vCBS + vIBS) > 0 ? (vCBS + vIBS) : (vPIS + vCOFINS),
+        vNF, difalEstimado, itens, alertas
+      };
+    }
+
+    function renderNfe(data) {
+      currentNfe = data;
+      document.getElementById('nfeResult').classList.remove('hidden');
+      const isInter = data.ufEmit && data.ufEmit !== 'PI';
+      const badge = document.getElementById('badgeOperacao');
+      badge.textContent = isInter ? `INTERESTADUAL (${data.ufEmit} → Uruçuí-PI)` : `ESTADUAL (PI → Uruçuí-PI)`;
+      badge.className = isInter
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+
+      document.getElementById('kpiData').textContent = `NF-e nº ${data.numero} • Emissão: ${data.data}`;
+      document.getElementById('kpiEmitente').textContent = data.emitente;
+      document.getElementById('kpiChave').textContent = `Chave de Acesso: ${data.chave}`;
+      document.getElementById('kpiProdutos').textContent = fmtBRL(data.vProd);
+      document.getElementById('kpiIcms').textContent = fmtBRL(data.vICMS);
+      document.getElementById('kpiSt').textContent = fmtBRL(data.vST);
+      document.getElementById('kpiIpiFrete').textContent = fmtBRL(data.vIPI + data.vFrete);
+      document.getElementById('kpiFederais').textContent = fmtBRL(data.vFederais);
+      document.getElementById('kpiTotal').textContent = fmtBRL(data.vNF);
+      document.getElementById('kpiDifalEst').textContent = data.difalEstimado > 0
+        ? `Alerta DIFAL PI: ~${fmtBRL(data.difalEstimado)}`
+        : 'Sem DIFAL pendente';
+
+      const alertBox = document.getElementById('nfeAlertsBox');
+      const alertList = document.getElementById('nfeAlertsList');
+      alertList.innerHTML = '';
+      if (data.alertas.length > 0) {
+        alertBox.classList.remove('hidden');
+        data.alertas.forEach(a => {
+          const li = document.createElement('li');
+          li.textContent = a;
+          alertList.appendChild(li);
+        });
+      } else {
+        alertBox.classList.add('hidden');
+      }
+      recalcPrices();
+    }
+
+    function recalcPrices() {
+      if (!currentNfe) return;
+      const margem = parseFloat(document.getElementById('margemInput').value || 0) / 100;
+      const ratear = document.getElementById('rateioInput').value === 'sim';
+      const encargosTotais = currentNfe.vST + currentNfe.vIPI + currentNfe.vFrete + currentNfe.difalEstimado;
+      const fatorRateio = (ratear && currentNfe.vProd > 0) ? (1 + (encargosTotais / currentNfe.vProd)) : 1;
+
+      const tbody = document.getElementById('nfeTableBody');
+      tbody.innerHTML = '';
+      currentNfe.itens.forEach(it => {
+        const custoReal = it.vUnCom * fatorRateio;
+        const vendaSugerida = custoReal * (1 + margem);
+        const ncmErr = (!it.ncm || it.ncm === '00000000');
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="p-3 font-mono text-slate-500">${it.cProd}</td>
+          <td class="p-3 font-semibold text-slate-800">${it.xProd}</td>
+          <td class="p-3 font-mono ${ncmErr ? 'text-red-600 font-black bg-red-50' : ''}">${it.ncm}</td>
+          <td class="p-3 font-mono font-semibold">${it.cfop}</td>
+          <td class="p-3 font-mono">${it.cst}</td>
+          <td class="p-3 text-right">${it.qCom}</td>
+          <td class="p-3 text-right text-slate-500">${fmtBRL(it.vUnCom)}</td>
+          <td class="p-3 text-right font-bold text-indigo-700">${fmtBRL(custoReal)}</td>
+          <td class="p-3 text-right font-black text-emerald-700">${fmtBRL(vendaSugerida)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleNfeUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.name.toLowerCase().endsWith('.xml')) {
+        const reader = new FileReader();
+        reader.onload = ev => renderNfe(parseNfeXml(ev.target.result));
+        reader.readAsText(file);
+      } else {
+        const key = localStorage.getItem('mirai_gemini_key');
+        if (!key) {
+          alert('Para ler PDF ou Foto de DANFE automaticamente, informe sua Gemini API Key no topo da tela. Para arquivos .XML o processamento é 100% offline e gratuito!');
+          return;
+        }
+        processWithGeminiFile(file, key);
+      }
+    }
+
+    async function processWithGeminiFile(file, apiKey) {
+      document.getElementById('nfeLoading').classList.remove('hidden');
+      try {
+        const base64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result.split(',')[1]);
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+        const prompt = `Extraia os dados desta Nota Fiscal de motopeças em JSON puro com as chaves: emitente, ufEmit, numero, data, chave, vProd, vICMS, vST, vIPI, vFrete, vFederais, vNF, itens (array com cProd, xProd, ncm, cfop, cst, qCom, vUnCom, vProdItem) e alertas (array de strings considerando ICMS PI 22.5%). Responda APENAS o JSON.`;
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'application/pdf', data: base64 } }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const json = await resp.json();
+        const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = JSON.parse(text);
+        parsed.difalEstimado = parsed.difalEstimado || 0;
+        parsed.alertas = parsed.alertas || [];
+        renderNfe(parsed);
+      } catch (err) {
+        alert('Erro ao consultar Gemini API: ' + err.message);
+      } finally {
+        document.getElementById('nfeLoading').classList.add('hidden');
+      }
+    }
+
+    function loadSampleStatePI() {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc><NFe><infNFe Id="NFe22270112345678000199550010000045211000045210">
+<ide><nNF>4521</nNF><dhEmi>2027-01-01T09:15:00-03:00</dhEmi></ide>
+<emit><xNome>NORDESTE MOTOPECAS DISTRIBUIDORA LTDA</xNome><enderEmit><UF>PI</UF></enderEmit></emit>
+<det nItem="1"><prod><cProd>KIT-REL-CG160</cProd><xProd>KIT RELACAO CG 160 TITAN/FAN ACO 1045</xProd><NCM>87141000</NCM><CFOP>5405</CFOP><qCom>5</qCom><vUnCom>78.50</vUnCom><vProd>392.50</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+<det nItem="2"><prod><cProd>OLEO-MOBIL-10W30</cProd><xProd>OLEO MOBIL SUPER MOTO 4T 10W30 1L</xProd><NCM>27101932</NCM><CFOP>5405</CFOP><qCom>24</qCom><vUnCom>26.90</vUnCom><vProd>645.60</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+<det nItem="3"><prod><cProd>PAST-FREIO-DIANT</cProd><xProd>PASTILHA FREIO DIANT COBREQ TITAN 160</xProd><NCM>87141000</NCM><CFOP>5102</CFOP><qCom>10</qCom><vUnCom>19.80</vUnCom><vProd>198.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+<det nItem="4"><prod><cProd>PARAF-CARENAGEM</cProd><xProd>PACOTE PARAFUSO CARENAGEM UNIVERSAL C/50</xProd><NCM>00000000</NCM><CFOP>5102</CFOP><qCom>2</qCom><vUnCom>32.00</vUnCom><vProd>64.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+<total><ICMSTot><vProd>1300.10</vProd><vICMS>58.95</vICMS><vST>82.10</vST><vIPI>0.00</vIPI><vFrete>45.00</vFrete><vNF>1345.10</vNF></ICMSTot></total>
+</infNFe></NFe></nfeProc>`;
+      renderNfe(parseNfeXml(xml));
+    }
+
+    function loadSampleInterstateSP() {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc><NFe><infNFe Id="NFe35270144556677000155550010000918221000091822">
+<ide><nNF>91822</nNF><dhEmi>2027-01-01T14:20:00-03:00</dhEmi></ide>
+<emit><xNome>PAULISTA AUTO E MOTOPECAS ATACADO S/A (SP)</xNome><enderEmit><UF>SP</UF></enderEmit></emit>
+<det nItem="1"><prod><cProd>AMORT-BROS160</cProd><xProd>AMORTECEDOR TRASEIRO COFAP NXR 160 BROS</xProd><NCM>87141000</NCM><CFOP>6102</CFOP><qCom>4</qCom><vUnCom>245.00</vUnCom><vProd>980.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+<det nItem="2"><prod><cProd>CILINDRO-160</cProd><xProd>KIT CILINDRO PISTAO ANEIS METAL LEVE CG 160</xProd><NCM>84099112</NCM><CFOP>6102</CFOP><qCom>3</qCom><vUnCom>310.00</vUnCom><vProd>930.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+<det nItem="3"><prod><cProd>PNEU-909018</cProd><xProd>PNEU TRASEIRO PIRELLI SUPER CITY 90/90-18</xProd><NCM>40114000</NCM><CFOP>6404</CFOP><qCom>6</qCom><vUnCom>185.00</vUnCom><vProd>1110.00</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+<total><ICMSTot><vProd>3020.00</vProd><vICMS>133.70</vICMS><vST>168.40</vST><vIPI>95.50</vIPI><vFrete>180.00</vFrete><vNF>3463.90</vNF></ICMSTot><IBSCBSTot><vCBS>314.08</vCBS><vIBS>3.02</vIBS></IBSCBSTot></total>
+</infNFe></NFe></nfeProc>`;
+      renderNfe(parseNfeXml(xml));
+    }
+
+    function exportCSV() {
+      if (!currentNfe) return;
+      const margem = parseFloat(document.getElementById('margemInput').value || 0) / 100;
+      const ratear = document.getElementById('rateioInput').value === 'sim';
+      const encargos = currentNfe.vST + currentNfe.vIPI + currentNfe.vFrete + currentNfe.difalEstimado;
+      const fator = (ratear && currentNfe.vProd > 0) ? (1 + encargos / currentNfe.vProd) : 1;
+      const rows = [['Codigo','Descricao','NCM','CFOP','CST','Qtd','Unit_Nota','Custo_Real_PI','Venda_Sugerida']];
+      currentNfe.itens.forEach(it => {
+        const cr = it.vUnCom * fator;
+        rows.push([it.cProd, `"${it.xProd}"`, it.ncm, it.cfop, it.cst, it.qCom, it.vUnCom.toFixed(2), cr.toFixed(2), (cr*(1+margem)).toFixed(2)]);
+      });
+      downloadBlob(new Blob([rows.map(r => r.join(';')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `mirai_nfe_${currentNfe.numero}_urucui.csv`);
+    }
+
+    function exportJSON() {
+      if (!currentNfe) return;
+      downloadBlob(new Blob([JSON.stringify(currentNfe, null, 2)], { type: 'application/json' }), `mirai_nfe_${currentNfe.numero}.json`);
+    }
+
+    // --- ABA 2: TRIAGEM OS ---
+    function loadSampleOS() {
+      document.getElementById('osInput').value = `ORDEM DE SERVIÇO Nº 1048 - OFICINA URUÇUÍ-PI - 01/01/2027
+Cliente: Carlos Eduardo Silva | Moto: Honda NXR 160 Bros (Placa PIA-4B21)
+
+ITENS E SERVIÇOS:
+- 1x Kit Relação Vaz Extreme Bros 160 — R$ 165,00
+- 1x Óleo Motul 5000 10W30 1L — R$ 48,00
+- 1x Filtro de Ar Original Honda — R$ 35,00
+- 1x Vela de Ignição NGK — R$ 28,00
+- 1x Pneu Traseiro Levorin 110/90-17 — R$ 240,00
+- Mão de obra: Revisão geral de 15.000 km — R$ 180,00
+- Serviço: Troca de kit relação e pneu — R$ 75,00
+- Serviço: Limpeza de bico injetor e regulagem de válvulas — R$ 95,00`;
+    }
+
+    function analyzeOS() {
+      const text = document.getElementById('osInput').value.trim();
+      if (!text) return alert('Cole o texto da Ordem de Serviço primeiro.');
+      const lines = text.split('\n').filter(l => l.includes('R$'));
+      const pecas = [], servicos = [];
+      const kw = /(mão de obra|mao de obra|serviço|servico|revisão|revisao|troca de|limpeza|regulagem|alinhamento|instalação|conserto|retífica|solda|elétrica)/i;
+
+      lines.forEach(line => {
+        const m = line.match(/R\$\s*([\d.,]+)/);
+        const valor = m ? parseFloat(m[1].replace(/\./g, '').replace(',', '.')) : 0;
+        const desc = line.replace(/^[-•*]\s*/, '').replace(/—?\s*R\$.*$/, '').trim();
+        if (kw.test(desc)) servicos.push({ desc, valor });
+        else pecas.push({ desc, valor });
+      });
+
+      const totPecas = pecas.reduce((a, b) => a + b.valor, 0);
+      const totServ = servicos.reduce((a, b) => a + b.valor, 0);
+      const totGeral = totPecas + totServ;
+
+      // Simulação Simples Nacional Faixa 1 (Anexo III 6% vs Anexo I ST ~2,64%)
+      const impTudoServ = totGeral * 0.06;
+      const impSeparado = (totServ * 0.06) + (totPecas * 0.0264);
+      const econ = Math.max(0, impTudoServ - impSeparado);
+
+      document.getElementById('osResult').classList.remove('hidden');
+      document.getElementById('simTudoServico').textContent = fmtBRL(impTudoServ);
+      document.getElementById('simSeparado').textContent = fmtBRL(impSeparado);
+      document.getElementById('simEconomia').textContent = fmtBRL(econ);
+      document.getElementById('osTotalPecas').textContent = fmtBRL(totPecas);
+      document.getElementById('osTotalServicos').textContent = fmtBRL(totServ);
+
+      document.getElementById('osPecasList').innerHTML = pecas.map(p => `<li class="py-2 flex justify-between"><span>${p.desc}</span><b class="text-slate-900">${fmtBRL(p.valor)}</b></li>`).join('');
+      document.getElementById('osServicosList').innerHTML = servicos.map(s => `<li class="py-2 flex justify-between"><span>${s.desc}</span><b class="text-slate-900">${fmtBRL(s.valor)}</b></li>`).join('');
+    }
+
+    // --- ABA 3: FECHAMENTO CONTADOR ---
+    function handleBatchUpload(e) {
+      batchFiles = Array.from(e.target.files);
+      if (!batchFiles.length) return;
+      document.getElementById('batchListBox').classList.remove('hidden');
+      document.getElementById('batchCount').textContent = `${batchFiles.length} documento(s) pronto(s) para fechamento`;
+      document.getElementById('batchList').innerHTML = batchFiles.map(f => `<li class="py-1.5 px-2 flex justify-between"><span>${f.name}</span><span class="text-slate-400">${(f.size/1024).toFixed(1)} KB</span></li>`).join('');
+    }
+
+    async function generateAccountantZip() {
+      if (!batchFiles.length) return;
+      const zip = new JSZip();
+      const resumo = [['Arquivo_Original','Arquivo_Renomeado','UF_Origem','Emitente','Numero','Data','Valor_Total','DIFAL_PI_Estimado']];
+      let auditLog = `RELATORIO DE AUDITORIA CONTABIL — MIRAI FISCAL MOTO (URUCUI - PI)\nGerado em: ${new Date().toLocaleString('pt-BR')}\n=================================================================\n\n`;
+
+      for (const file of batchFiles) {
+        if (file.name.toLowerCase().endsWith('.xml')) {
+          const txt = await file.text();
+          const info = parseNfeXml(txt);
+          const clean = info.emitente.replace(/[^A-Za-z0-9]/g, '_').slice(0, 20);
+          const newName = `${info.data}_${info.ufEmit}_NFE_${info.numero}_${clean}_${info.vNF.toFixed(2)}.xml`;
+          zip.file(`xmls/${newName}`, txt);
+          resumo.push([file.name, newName, info.ufEmit, `"${info.emitente}"`, info.numero, info.data, info.vNF.toFixed(2), info.difalEstimado.toFixed(2)]);
+          auditLog += `NF-e ${info.numero} (${info.emitente} - ${info.ufEmit}) | Total: R$ ${info.vNF.toFixed(2)}\n`;
+          info.alertas.forEach(a => { auditLog += `  - [ALERTA] ${a}\n`; });
+          auditLog += '\n';
+        } else {
+          zip.file(`pdfs/${file.name}`, file);
+          resumo.push([file.name, file.name, '-', 'PDF_ANEXO', '-', '-', '0.00', '0.00']);
+        }
+      }
+
+      zip.file('RESUMO_CONTADOR.csv', resumo.map(r => r.join(';')).join('\n'));
+      zip.file('AUDITORIA_FISCAL_PI.txt', auditLog);
+      const blob = await zip.generateAsync({ type: 'blob' });
+      downloadBlob(blob, `fechamento_contador_urucui_${new Date().toISOString().slice(0,10)}.zip`);
+    }
+
+    // --- ABA 5: PROPOSTA ---
+    function generateProposal() {
+      const nome = document.getElementById('cliNome').value.trim() || '[Nome]';
+      const cen = document.getElementById('cliCenario').value;
+      const textos = {
+        '1': `Fala ${nome}! Preparei uma solução sob medida da MIRAI Technologies aqui em Uruçuí para tirar das costas da sua esposa a conferência de notas de fornecedores e o fechamento mensal do contador. O MIRAI Fiscal Moto lê os XMLs em segundos, já avisa impostos do Piauí (ICMS 22,5%, ST e DIFAL) e gera o pacote .ZIP pronto para o contador. Vamos fazer um teste de 7 dias com as notas desta semana?`,
+        '2': `Fala ${nome}! Com o MIRAI Fiscal Moto, a entrada de peças das distribuidoras cai de horas para segundos: o sistema lê o XML, calcula o custo real já somando Frete, ST e DIFAL do Piauí (22,5%) e entrega a planilha com o preço de venda sugerido pronta para o estoque. Posso te mostrar funcionando com uma nota sua hoje?`,
+        '3': `Fala ${nome}! No ramo de oficina aqui em Uruçuí, separar peças (NF-e SEFAZ-PI) de mão de obra (NFS-e Prefeitura item 14.01) além de economizar horas da sua esposa, reduz legalmente o imposto pago no Simples Nacional. O MIRAI Fiscal Moto faz essa separação automática em 1 clique. Quer ver uma demonstração de 5 minutos?`,
+        '4': `Fala ${nome}! Podemos organizar 100% da rotina fiscal da loja e oficina com o MIRAI Fiscal Moto: leitura automática de compras, cálculo de impostos do Piauí (já adaptado para a Reforma Tributária 2027), separação de OS e pacote mensal do contador. Podemos agendar 10 minutinhos para eu te mostrar a tela funcionando?`
+      };
+      const out = document.getElementById('proposalOutput');
+      out.value = textos[cen];
+      out.classList.remove('hidden');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

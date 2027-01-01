@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+  <NFe>
+    <infNFe Id="NFe22270112345678000199550010000045211000045210" versao="4.00">
+      <ide><cUF>22</cUF><nNF>4521</nNF><dhEmi>2027-01-01T09:15:00-03:00</dhEmi></ide>
+      <emit><CNPJ>12345678000199</CNPJ><xNome>NORDESTE MOTOPECAS DISTRIBUIDORA LTDA</xNome><enderEmit><UF>PI</UF></enderEmit></emit>
+      <dest><CNPJ>98765432000110</CNPJ><xNome>OFICINA E MOTOPECAS URUCUI LTDA</xNome><enderDest><xMun>URUCUI</xMun><UF>PI</UF></enderDest></dest>
+      <det nItem="1"><prod><cProd>KIT-REL-CG160</cProd><xProd>KIT RELACAO CG 160 TITAN/FAN ACO 1045</xProd><NCM>87141000</NCM><CFOP>5405</CFOP><qCom>5</qCom><vUnCom>78.50</vUnCom><vProd>392.50</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+      <det nItem="2"><prod><cProd>OLEO-MOBIL-10W30</cProd><xProd>OLEO MOBIL SUPER MOTO 4T 10W30 1L</xProd><NCM>27101932</NCM><CFOP>5405</CFOP><qCom>24</qCom><vUnCom>26.90</vUnCom><vProd>645.60</vProd></prod><imposto><ICMS><ICMS60><CST>60</CST></ICMS60></ICMS></imposto></det>
+      <det nItem="3"><prod><cProd>PAST-FREIO-DIANT</cProd><xProd>PASTILHA FREIO DIANT COBREQ TITAN 160</xProd><NCM>87141000</NCM><CFOP>5102</CFOP><qCom>10</qCom><vUnCom>19.80</vUnCom><vProd>198.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+      <det nItem="4"><prod><cProd>PARAF-CARENAGEM</cProd><xProd>PACOTE PARAFUSO CARENAGEM UNIVERSAL C/50</xProd><NCM>00000000</NCM><CFOP>5102</CFOP><qCom>2</qCom><vUnCom>32.00</vUnCom><vProd>64.00</vProd></prod><imposto><ICMS><ICMS00><CST>00</CST></ICMS00></ICMS></imposto></det>
+      <total><ICMSTot><vProd>1300.10</vProd><vICMS>58.95</vICMS><vST>82.10</vST><vIPI>0.00</vIPI><vFrete>45.00</vFrete><vNF>1345.10</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>
